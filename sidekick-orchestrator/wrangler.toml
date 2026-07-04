@@ -1,0 +1,8 @@
+name = "sidekick-orchestrator"
+main = "src/index.ts"
+compatibility_date = "2026-01-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "o2o-db"
+database_id = "5ac5d40a-b3fe-4c7a-87df-0afbbd2d35a0"

@@ -1,0 +1,174 @@
+[
+  {
+    "results": [
+      {
+        "sql": "CREATE TABLE _cf_KV (\n        key TEXT PRIMARY KEY,\n        value BLOB\n      ) WITHOUT ROWID"
+      },
+      {
+        "sql": "CREATE TABLE farmers (\n    id TEXT PRIMARY KEY,\n    name TEXT NOT NULL,\n    phone TEXT UNIQUE NOT NULL,\n    email TEXT,\n    password_hash TEXT NOT NULL,\n    lat REAL,\n    lng REAL,\n    farm_size_rai REAL,\n    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP\n, push_token TEXT)"
+      },
+      {
+        "sql": "CREATE TABLE products (\n    id TEXT PRIMARY KEY,\n    name TEXT NOT NULL,\n    category TEXT NOT NULL,\n    npk_ratio TEXT,\n    price_per_kg REAL NOT NULL,\n    stock_quantity INTEGER NOT NULL DEFAULT 0,\n    description TEXT,\n    image_url TEXT,\n    is_active INTEGER DEFAULT 1, -- 1 for True, 0 for False\n    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP\n, farmer_id TEXT REFERENCES farmers(id))"
+      },
+      {
+        "sql": "CREATE TABLE insurance_plans (\n    id TEXT PRIMARY KEY,\n    name TEXT NOT NULL,\n    description TEXT,\n    premium_rate REAL NOT NULL,\n    coverage_amount REAL NOT NULL,\n    min_area REAL DEFAULT 1.0,\n    created_at DATETIME DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE policies (\n    id TEXT PRIMARY KEY,\n    farmer_id TEXT REFERENCES farmers(id),\n    plan_id TEXT REFERENCES insurance_plans(id),\n    crop_type TEXT NOT NULL,\n    area_size REAL NOT NULL,\n    start_date TEXT NOT NULL,\n    end_date TEXT NOT NULL,\n    premium_amount REAL NOT NULL,\n    status TEXT CHECK(status IN ('pending', 'active', 'claimed', 'expired', 'cancelled')) DEFAULT 'pending',\n    tx_hash TEXT,\n    created_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n    updated_at DATETIME DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE claims (\n    id TEXT PRIMARY KEY,\n    policy_id TEXT REFERENCES policies(id),\n    reason TEXT NOT NULL,\n    weather_condition TEXT, -- Store as JSON string\n    payout_amount REAL,\n    status TEXT CHECK(status IN ('pending', 'approved', 'rejected', 'paid')) DEFAULT 'pending',\n    approved_at DATETIME,\n    created_at DATETIME DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE d1_migrations(\n\t\tid         INTEGER PRIMARY KEY AUTOINCREMENT,\n\t\tname       TEXT UNIQUE,\n\t\tapplied_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL\n)"
+      },
+      {
+        "sql": "CREATE TABLE players (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  email TEXT NOT NULL,\n  server TEXT NOT NULL DEFAULT 'main',\n  account_id INTEGER,\n  char_id INTEGER,\n  vip_until INTEGER,\n  metadata TEXT NOT NULL DEFAULT '{}',\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, shopwaive_customer_id TEXT, shopwaive_data TEXT, loyalty_points INTEGER NOT NULL DEFAULT 0, vip_tier TEXT,\n  UNIQUE(email, server)\n)"
+      },
+      {
+        "sql": "CREATE TABLE game_orders (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  shopify_order_id TEXT NOT NULL UNIQUE,\n  shopify_order_number TEXT,\n  customer_email TEXT NOT NULL,\n  server TEXT NOT NULL DEFAULT 'main',\n  status TEXT NOT NULL DEFAULT 'pending',\n  payment_status TEXT,\n  total_price REAL NOT NULL DEFAULT 0,\n  currency TEXT NOT NULL DEFAULT 'THB',\n  error_message TEXT,\n  raw_data TEXT NOT NULL DEFAULT '{}',\n  processed_at TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE game_order_line_items (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  game_order_id INTEGER NOT NULL,\n  shopify_line_item_id TEXT NOT NULL,\n  product_id TEXT,\n  variant_id TEXT,\n  sku TEXT,\n  title TEXT,\n  quantity INTEGER NOT NULL DEFAULT 1,\n  unit_price REAL NOT NULL DEFAULT 0,\n  currency TEXT,\n  delivery_status TEXT NOT NULL DEFAULT 'pending',\n  error_message TEXT,\n  raw_payload TEXT NOT NULL DEFAULT '{}',\n  delivered_at TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  UNIQUE(game_order_id, shopify_line_item_id),\n  FOREIGN KEY (game_order_id) REFERENCES game_orders(id) ON DELETE CASCADE\n)"
+      },
+      {
+        "sql": "CREATE TABLE delivery_logs (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  game_order_id INTEGER NOT NULL,\n  game_order_line_item_id INTEGER NOT NULL,\n  player_id INTEGER,\n  status TEXT NOT NULL DEFAULT 'pending',\n  item_data TEXT NOT NULL DEFAULT '{}',\n  metafields TEXT NOT NULL DEFAULT '{}',\n  error_message TEXT,\n  delivered_at TEXT,\n  failed_at TEXT,\n  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, shopwaive_event_tracked INTEGER NOT NULL DEFAULT 0, loyalty_points_awarded INTEGER NOT NULL DEFAULT 0,\n  FOREIGN KEY (game_order_id) REFERENCES game_orders(id) ON DELETE CASCADE,\n  FOREIGN KEY (game_order_line_item_id) REFERENCES game_order_line_items(id) ON DELETE CASCADE,\n  FOREIGN KEY (player_id) REFERENCES players(id) ON DELETE SET NULL\n)"
+      },
+      {
+        "sql": "CREATE TABLE shops (\n  id             TEXT PRIMARY KEY, -- LINE `destination` (bot userId)\n  name           TEXT NOT NULL,\n  template       TEXT NOT NULL,     -- fashion/food/beauty/property/furniture\n  promptpay_id   TEXT NOT NULL,\n  account_name   TEXT NOT NULL,\n  admin_line_id  TEXT NOT NULL,\n  shipping_fee   INTEGER DEFAULT 50,\n  active         INTEGER DEFAULT 1,\n  created_at     DATETIME DEFAULT CURRENT_TIMESTAMP,\n  updated_at     DATETIME DEFAULT CURRENT_TIMESTAMP\n, shopify_domain TEXT, shopify_admin_token_enc TEXT)"
+      },
+      {
+        "sql": "CREATE TABLE conversations (\n  id          TEXT PRIMARY KEY, -- {shop_id}:{user_id}\n  shop_id     TEXT NOT NULL REFERENCES shops(id),\n  user_id     TEXT NOT NULL,    -- LINE userId\n  state       TEXT NOT NULL DEFAULT 'idle',\n  data        TEXT NOT NULL DEFAULT '{}',\n  updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE orders (\n  id               TEXT PRIMARY KEY, -- {shop_id}:{timestamp}:{user_id}\n  shop_id          TEXT NOT NULL REFERENCES shops(id),\n  user_id          TEXT NOT NULL,\n  status           TEXT NOT NULL DEFAULT 'pending_slip',\n  items            TEXT NOT NULL,     -- JSON\n  total            INTEGER NOT NULL,\n  shipping_fee     INTEGER NOT NULL,\n  customer_name    TEXT NOT NULL,\n  customer_phone   TEXT NOT NULL,\n  customer_address TEXT NOT NULL,\n  slip_url         TEXT,\n  shopify_order_id TEXT,\n  created_at       DATETIME DEFAULT CURRENT_TIMESTAMP,\n  updated_at       DATETIME DEFAULT CURRENT_TIMESTAMP\n, followup_sent INTEGER DEFAULT 0)"
+      },
+      {
+        "sql": "CREATE TABLE users (\n  id TEXT PRIMARY KEY,\n  email TEXT UNIQUE NOT NULL,\n  password TEXT NOT NULL,\n  name TEXT NOT NULL,\n  role TEXT NOT NULL DEFAULT 'user',\n  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP\n)"
+      },
+      {
+        "sql": "CREATE TABLE user_credits (user_id TEXT PRIMARY KEY, balance INTEGER DEFAULT 0, plan TEXT DEFAULT 'starter', updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+      },
+      {
+        "sql": "CREATE TABLE clients (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, email TEXT, phone TEXT, company TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)"
+      },
+      {
+        "sql": "CREATE TABLE projects (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER, name TEXT NOT NULL, description TEXT DEFAULT '', package_type TEXT DEFAULT 'pay_per_image', image_count INTEGER DEFAULT 10, resolution TEXT DEFAULT '4k', use_face_ref INTEGER DEFAULT 0, revisions INTEGER DEFAULT 2, delivery_time TEXT DEFAULT '48h', total_price REAL DEFAULT 0, status TEXT DEFAULT 'new', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (client_id) REFERENCES clients(id))"
+      },
+      {
+        "sql": "CREATE TABLE quotes (id INTEGER PRIMARY KEY AUTOINCREMENT, client_id INTEGER, project_id INTEGER, package_type TEXT, image_count INTEGER, resolution TEXT, use_face_ref INTEGER DEFAULT 0, revisions INTEGER, delivery_time TEXT, total_price REAL, status TEXT DEFAULT 'draft', created_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY (client_id) REFERENCES clients(id))"
+      },
+      {
+        "sql": "CREATE TABLE CustomerQuotes (\n      id TEXT PRIMARY KEY,\n      title TEXT NOT NULL,\n      clientName TEXT,\n      clientEmail TEXT,\n      clientPhone TEXT,\n      projectType TEXT,\n      budget TEXT,\n      description TEXT,\n      status TEXT DEFAULT 'Pending',\n      metadata TEXT,\n      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,\n      updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP\n    )"
+      },
+      {
+        "sql": "CREATE TABLE PortfolioProjects (\n      id TEXT PRIMARY KEY,\n      title TEXT NOT NULL,\n      categoryId TEXT,\n      category TEXT,\n      summary TEXT,\n      image TEXT,\n      website TEXT,\n      year TEXT,\n      platform TEXT,\n      industry TEXT,\n      client TEXT,\n      services TEXT,\n      duration TEXT,\n      techStack TEXT,\n      tags TEXT,\n      highlights TEXT,\n      resultMetrics TEXT,\n      gallery TEXT,\n      overview TEXT,\n      challenge TEXT,\n      solution TEXT,\n      showIframe INTEGER DEFAULT 0,\n      createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,\n      updatedAt DATETIME DEFAULT CURRENT_TIMESTAMP\n    )"
+      },
+      {
+        "sql": "CREATE TABLE usage_logs (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    request_id TEXT UNIQUE,\n    client_ip TEXT,\n    model TEXT,\n    prompt_tokens INTEGER,\n    completion_tokens INTEGER,\n    cost REAL,\n    response_time INTEGER,\n    created_at TEXT\n)"
+      },
+      {
+        "sql": "CREATE TABLE tool_usage (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    tool_name TEXT,\n    input_data TEXT,\n    output_data TEXT,\n    execution_time_ms INTEGER,\n    created_at TEXT\n)"
+      },
+      {
+        "sql": "CREATE TABLE ai_search_logs (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    query TEXT,\n    result_count INTEGER,\n    retrieval_type TEXT,\n    created_at TEXT\n)"
+      },
+      {
+        "sql": "CREATE TABLE ai_chat_logs (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    query TEXT,\n    response_tokens INTEGER,\n    model TEXT,\n    created_at TEXT\n)"
+      },
+      {
+        "sql": "CREATE TABLE indexed_documents (\n    id TEXT PRIMARY KEY,\n    content TEXT,\n    metadata TEXT,\n    created_at TEXT\n)"
+      },
+      {
+        "sql": "CREATE TABLE hardware_logs (\n    id INTEGER PRIMARY KEY AUTOINCREMENT,\n    shop TEXT NOT NULL,\n    event TEXT NOT NULL,\n    timestamp INTEGER NOT NULL,\n    metadata TEXT\n)"
+      },
+      {
+        "sql": "CREATE TABLE email_verifications (id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT, token TEXT, user_id TEXT, expires_at TEXT, verified_at TEXT, created_at TEXT)"
+      },
+      {
+        "sql": "CREATE TABLE shop_proposals (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  shop_id TEXT NOT NULL,\n  services TEXT NOT NULL, -- JSON array\n  body TEXT NOT NULL,\n  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n  FOREIGN KEY (shop_id) REFERENCES shops(id)\n)"
+      },
+      {
+        "sql": "CREATE TABLE shop_services (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  shop_id TEXT NOT NULL,\n  title TEXT NOT NULL,\n  title_th TEXT NOT NULL,\n  service_type TEXT NOT NULL,\n  -- 'multi-market','seo','flow','analytics','ig-shopping','migration'\n  state TEXT NOT NULL DEFAULT 'todo',\n  -- 'todo','doing','done'\n  notes TEXT DEFAULT '',\n  created_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,\n  FOREIGN KEY (\n    shop_id\n  ) REFERENCES shops (\n    id\n  )\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_users` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`email` text NOT NULL,\n\t`password_hash` text,\n\t`name` text NOT NULL,\n\t`phone` text,\n\t`avatar` text,\n\t`role` text DEFAULT 'customer',\n\t`status` text DEFAULT 'active',\n\t`auth_provider` text DEFAULT 'email',\n\t`cloudflare_user_id` text,\n\t`email_verified` integer DEFAULT false,\n\t`last_login_at` integer,\n\t`metadata` text,\n\t`created_at` integer,\n\t`updated_at` integer\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_manufacturers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`slug` text NOT NULL,\n\t`logo` text,\n\t`description` text,\n\t`country` text,\n\t`website` text,\n\t`sort_order` integer DEFAULT 0,\n\t`is_active` integer DEFAULT true,\n\t`created_at` integer,\n\t`updated_at` integer\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_models` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`model_code` text NOT NULL,\n\t`model_name` text NOT NULL,\n\t`generation` text,\n\t`body_type` text,\n\t`year_start` integer,\n\t`year_end` integer,\n\t`engine_options` text,\n\t`image_url` text,\n\t`is_active` integer DEFAULT true,\n\t`sort_order` integer DEFAULT 0,\n\t`created_at` integer,\n\t`updated_at` integer\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_categories` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`slug` text NOT NULL,\n\t`description` text,\n\t`icon` text,\n\t`image_url` text,\n\t`parent_id` integer,\n\t`sort_order` integer DEFAULT 0,\n\t`is_active` integer DEFAULT true,\n\t`created_at` integer,\n\t`updated_at` integer\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_suppliers` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`contact_person` text,\n\t`email` text,\n\t`phone` text,\n\t`address` text,\n\t`city` text,\n\t`country` text DEFAULT 'China',\n\t`payment_terms` text,\n\t`shipping_method` text,\n\t`lead_time` integer,\n\t`min_order` real,\n\t`rating` integer,\n\t`notes` text,\n\t`is_active` integer DEFAULT true,\n\t`created_at` integer,\n\t`updated_at` integer\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_permissions` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`role` text NOT NULL,\n\t`resource` text NOT NULL,\n\t`action` text NOT NULL,\n\t`created_at` integer\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_price_rules` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`name` text NOT NULL,\n\t`description` text,\n\t`rule_type` text NOT NULL,\n\t`applies_to` text DEFAULT 'all',\n\t`applies_to_id` integer,\n\t`condition` text,\n\t`value` real NOT NULL,\n\t`value_type` text DEFAULT 'percentage',\n\t`min_quantity` integer,\n\t`max_quantity` integer,\n\t`priority` integer DEFAULT 0,\n\t`is_active` integer DEFAULT true,\n\t`start_date` integer,\n\t`end_date` integer,\n\t`created_at` integer,\n\t`updated_at` integer\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_seo` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`entity_type` text NOT NULL,\n\t`entity_id` integer NOT NULL,\n\t`title` text,\n\t`description` text,\n\t`keywords` text,\n\t`og_title` text,\n\t`og_description` text,\n\t`og_image` text,\n\t`twitter_title` text,\n\t`twitter_description` text,\n\t`twitter_image` text,\n\t`canonical_url` text,\n\t`schema_json` text,\n\t`noindex` integer DEFAULT false,\n\t`created_at` integer,\n\t`updated_at` integer\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_dealer_accounts` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer NOT NULL,\n\t`company_name` text NOT NULL,\n\t`tax_id` text,\n\t`business_license` text,\n\t`contact_name` text,\n\t`contact_email` text,\n\t`contact_phone` text,\n\t`address` text,\n\t`city` text,\n\t`state` text,\n\t`country` text,\n\t`shipping_address` text,\n\t`discount_rate` real DEFAULT 0,\n\t`credit_limit` real,\n\t`payment_terms` text,\n\t`status` text DEFAULT 'pending',\n\t`notes` text,\n\t`approved_by` integer,\n\t`approved_at` integer,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`user_id`) REFERENCES `bmw_users`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_media` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`filename` text NOT NULL,\n\t`original_name` text NOT NULL,\n\t`mime_type` text NOT NULL,\n\t`file_size` integer,\n\t`width` integer,\n\t`height` integer,\n\t`url` text NOT NULL,\n\t`cdn_url` text,\n\t`alt` text,\n\t`caption` text,\n\t`folder` text DEFAULT 'general',\n\t`type` text DEFAULT 'image',\n\t`uploaded_by` integer,\n\t`is_active` integer DEFAULT true,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`uploaded_by`) REFERENCES `bmw_users`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_blogs` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`title` text NOT NULL,\n\t`slug` text NOT NULL,\n\t`content` text,\n\t`excerpt` text,\n\t`cover_image` text,\n\t`author_id` integer,\n\t`category` text,\n\t`tags` text,\n\t`is_published` integer DEFAULT false,\n\t`published_at` integer,\n\t`view_count` integer DEFAULT 0,\n\t`seo_title` text,\n\t`seo_description` text,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`author_id`) REFERENCES `bmw_users`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_audit_log` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`user_id` integer,\n\t`action` text NOT NULL,\n\t`resource` text NOT NULL,\n\t`resource_id` integer,\n\t`details` text,\n\t`ip_address` text,\n\t`user_agent` text,\n\t`created_at` integer,\n\tFOREIGN KEY (`user_id`) REFERENCES `bmw_users`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_subcategories` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`category_id` integer NOT NULL,\n\t`name` text NOT NULL,\n\t`slug` text NOT NULL,\n\t`description` text,\n\t`image_url` text,\n\t`sort_order` integer DEFAULT 0,\n\t`is_active` integer DEFAULT true,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`category_id`) REFERENCES `bmw_categories`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_products` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`sku` text NOT NULL,\n\t`oem_number` text,\n\t`name_cn` text,\n\t`name_en` text NOT NULL,\n\t`name_th` text,\n\t`description` text,\n\t`material` text,\n\t`finish` text,\n\t`weight` real,\n\t`dimension` text,\n\t`manufacturer_id` integer,\n\t`category_id` integer,\n\t`subcategory_id` integer,\n\t`purchase_price_rmb` real,\n\t`shipping_cost` real,\n\t`import_tax` real,\n\t`landed_cost` real,\n\t`dealer_price` real,\n\t`retail_price` real,\n\t`moq` integer DEFAULT 1,\n\t`lead_time` text,\n\t`stock` integer DEFAULT 0,\n\t`supplier_id` integer,\n\t`warranty` text,\n\t`is_active` integer DEFAULT true,\n\t`is_featured` integer DEFAULT false,\n\t`publish_status` text DEFAULT 'draft',\n\t`publish_targets` text,\n\t`search_vector` text,\n\t`slug` text NOT NULL,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`manufacturer_id`) REFERENCES `bmw_manufacturers`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`category_id`) REFERENCES `bmw_categories`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`subcategory_id`) REFERENCES `bmw_subcategories`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`supplier_id`) REFERENCES `bmw_suppliers`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_product_images` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`url` text NOT NULL,\n\t`cdn_url` text,\n\t`alt` text,\n\t`type` text DEFAULT 'gallery',\n\t`sort_order` integer DEFAULT 0,\n\t`width` integer,\n\t`height` integer,\n\t`file_size` integer,\n\t`is_active` integer DEFAULT true,\n\t`created_at` integer,\n\tFOREIGN KEY (`product_id`) REFERENCES `bmw_products`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_compatibility` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`model_id` integer NOT NULL,\n\t`year_start` integer,\n\t`year_end` integer,\n\t`notes` text,\n\t`is_active` integer DEFAULT true,\n\t`created_at` integer,\n\tFOREIGN KEY (`product_id`) REFERENCES `bmw_products`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`model_id`) REFERENCES `bmw_models`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_inventory` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`product_id` integer NOT NULL,\n\t`warehouse` text DEFAULT 'Main',\n\t`quantity` integer DEFAULT 0 NOT NULL,\n\t`reserved_quantity` integer DEFAULT 0,\n\t`available_quantity` integer DEFAULT 0,\n\t`location` text,\n\t`batch_number` text,\n\t`notes` text,\n\t`last_counted_at` integer,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`product_id`) REFERENCES `bmw_products`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_dealer_orders` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_number` text NOT NULL,\n\t`dealer_id` integer NOT NULL,\n\t`status` text DEFAULT 'draft',\n\t`items` text,\n\t`subtotal` real,\n\t`discount` real DEFAULT 0,\n\t`tax` real DEFAULT 0,\n\t`shipping` real DEFAULT 0,\n\t`total` real,\n\t`currency` text DEFAULT 'USD',\n\t`notes` text,\n\t`shipping_method` text,\n\t`tracking_number` text,\n\t`estimated_delivery` integer,\n\t`paid_at` integer,\n\t`shipped_at` integer,\n\t`delivered_at` integer,\n\t`created_by` integer,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`dealer_id`) REFERENCES `bmw_dealer_accounts`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`created_by`) REFERENCES `bmw_users`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_customer_orders` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`order_number` text NOT NULL,\n\t`customer_id` integer,\n\t`guest_email` text,\n\t`status` text DEFAULT 'draft',\n\t`items` text,\n\t`subtotal` real,\n\t`discount` real DEFAULT 0,\n\t`tax` real DEFAULT 0,\n\t`shipping` real DEFAULT 0,\n\t`total` real,\n\t`currency` text DEFAULT 'USD',\n\t`notes` text,\n\t`shipping_address` text,\n\t`billing_address` text,\n\t`shipping_method` text,\n\t`tracking_number` text,\n\t`paid_at` integer,\n\t`shipped_at` integer,\n\t`delivered_at` integer,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`customer_id`) REFERENCES `bmw_users`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      },
+      {
+        "sql": "CREATE TABLE `bmw_purchase_orders` (\n\t`id` integer PRIMARY KEY AUTOINCREMENT NOT NULL,\n\t`po_number` text NOT NULL,\n\t`supplier_id` integer NOT NULL,\n\t`status` text DEFAULT 'draft',\n\t`items` text,\n\t`subtotal` real,\n\t`shipping_cost` real,\n\t`tax` real,\n\t`total` real,\n\t`currency` text DEFAULT 'CNY',\n\t`notes` text,\n\t`expected_delivery` integer,\n\t`received_at` integer,\n\t`created_by` integer,\n\t`created_at` integer,\n\t`updated_at` integer,\n\tFOREIGN KEY (`supplier_id`) REFERENCES `bmw_suppliers`(`id`) ON UPDATE no action ON DELETE no action,\n\tFOREIGN KEY (`created_by`) REFERENCES `bmw_users`(`id`) ON UPDATE no action ON DELETE no action\n)"
+      }
+    ],
+    "success": true,
+    "meta": {
+      "served_by": "v3-prod",
+      "served_by_region": "APAC",
+      "served_by_colo": "SIN",
+      "served_by_primary": true,
+      "timings": {
+        "sql_duration_ms": 0.5082
+      },
+      "duration": 0.5082,
+      "changes": 0,
+      "last_row_id": 0,
+      "changed_db": false,
+      "size_after": 1179648,
+      "rows_read": 103,
+      "rows_written": 0,
+      "total_attempts": 1
+    }
+  }
+]
