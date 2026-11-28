@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thai Agent API — Thai utilities built for AI agents</title>
+<meta name="description" content="REST and MCP tools for amount-in-words, Buddhist Era dates, Thai ID validation and PromptPay QR payloads. Pay per call or take a monthly key.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="site-header">
+	<div class="wrap header-bar">
+		<span class="logo">Thai Agent API</span>
+		<a class="btn btn-dark" href="mailto:silvercloud@o2odesign.com?subject=Thai%20Agent%20API%20key%20request">Request an API key</a>
+	</div>
+</header>
+
+<main>
+
+	<section class="hero">
+		<div class="wrap hero-inner">
+			<p class="eyebrow">REST + MCP, built for AI agents</p>
+			<h1>Thai utilities your agent can call, instead of guessing.</h1>
+			<p class="lead">Amount in words, Buddhist Era dates, 13-digit ID checks and PromptPay QR payloads. Deterministic, tested, and fast. Pay per call, or take a monthly key.</p>
+			<div class="cta-row">
+				<a class="btn btn-primary" href="mailto:silvercloud@o2odesign.com?subject=Thai%20Agent%20API%20key%20request">Get a key</a>
+				<a class="btn btn-outline" href="#tools">See the tools</a>
+			</div>
+			<pre class="code-sample"><code>curl "https://api.sv9.store/v1/thai-date-convert?date=2026-11-25"
+
+curl -X POST "https://api.sv9.store/v1/promptpay-build" \
+  -H "content-type: application/json" \
+  -d '{"proxy":"0812345678","amount":"150.00"}'</code></pre>
+		</div>
+	</section>
+
+	<section id="tools" class="tools">
+		<div class="wrap">
+			<h2>Tools</h2>
+			<div class="tool-grid">
+				<article class="tool-card">
+					<p class="tool-name">baht_text</p>
+					<p class="tool-desc">Convert a baht amount (up to 12 integer digits, 2 decimals) into Thai words, for invoices and cheques.</p>
+					<p class="tool-price">From $0.001 per call</p>
+				</article>
+				<article class="tool-card">
+					<p class="tool-name">thai_date_convert</p>
+					<p class="tool-desc">Convert between Buddhist Era and Gregorian dates. Returns both ISO forms, Thai long and short text, and the weekday.</p>
+					<p class="tool-price">From $0.001 per call</p>
+				</article>
+				<article class="tool-card">
+					<p class="tool-name">thai_id_validate</p>
+					<p class="tool-desc">Validate the format and checksum of a 13-digit Thai national or tax ID. The number is not stored or logged.</p>
+					<p class="tool-price">From $0.001 per call</p>
+				</article>
+				<article class="tool-card">
+					<p class="tool-name">promptpay_build</p>
+					<p class="tool-desc">Build a PromptPay QR payload with CRC16 for a mobile number, 13-digit ID or e-wallet ID, with an optional fixed amount.</p>
+					<p class="tool-price">From $0.002 per call</p>
+				</article>
+				<article class="tool-card">
+					<p class="tool-name">promptpay_validate</p>
+					<p class="tool-desc">Check a PromptPay QR payload: structure, CRC16, PromptPay tags, proxy checksum and amount. Returns a list of issues.</p>
+					<p class="tool-price">From $0.002 per call</p>
+				</article>
+				<article class="tool-card tool-card--soon">
+					<p class="tool-name">address_lookup / search / normalize</p>
+					<p class="tool-desc">Thai subdistrict, district, province and postal code lookup. Coming soon, once the reference dataset is loaded.</p>
+				</article>
+			</div>
+		</div>
+	</section>
+
+	<section class="plans">
+		<div class="wrap">
+			<h2>Plans</h2>
+			<div class="plan-grid">
+				<article class="plan-card">
+					<h3>Pay per call</h3>
+					<p>No account. Your agent pays per request over HTTP 402 (x402, USDC on Base) and gets the answer back.</p>
+					<p class="plan-price">From $0.001 per call</p>
+				</article>
+				<article class="plan-card plan-card--featured">
+					<h3>Monthly key</h3>
+					<p>One API key for your team or product, a fixed monthly price and a predictable call limit.</p>
+					<p class="plan-price">[PRICE] USD per month, [CALL LIMIT] calls</p>
+					<a class="btn btn-primary" href="mailto:silvercloud@o2odesign.com?subject=Thai%20Agent%20API%20monthly%20key">Request a key</a>
+				</article>
+				<article class="plan-card">
+					<h3>Custom work</h3>
+					<p>Need Thai tax, invoicing or LINE and Shopify integrations built around these tools? We are a Bangkok web and app agency.</p>
+					<a class="link" href="mailto:silvercloud@o2odesign.com?subject=Custom%20work">Talk to us</a>
+				</article>
+			</div>
+		</div>
+	</section>
+
+	<section class="disclosure">
+		<div class="wrap">
+			<h2>What it does not do</h2>
+			<p>These tools are stateless calculators. They never touch member data, payment slips, bank accounts, CRM records or inboxes. ID and PromptPay inputs are checked, then discarded: not stored and not logged. The ID check confirms format and checksum only, not that a number was issued.</p>
+		</div>
+	</section>
+
+</main>
+
+<footer class="site-footer">
+	<div class="wrap footer-bar">
+		<p>Thai Agent API, by O2O Design Solution, Bangkok</p>
+		<a href="mailto:silvercloud@o2odesign.com">silvercloud@o2odesign.com</a>
+	</div>
+</footer>
+
+</body>
+</html>
